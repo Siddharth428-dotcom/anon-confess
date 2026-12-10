@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Anon Confess</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --purple:#7c3aed; --pink:#ff2d87; --orange:#ff8a1f;
+  --grad:linear-gradient(135deg,#6d28d9 0%,#ff2d87 55%,#ff8a1f 100%);
+  --bg:#0f0a1f; --text:#ffffff; --muted:rgba(255,255,255,.62);
+  --glass:rgba(255,255,255,.08); --glass-b:rgba(255,255,255,.16);
+  --card-ink:#1c1233;
+  --r:24px;
+}
+:root[data-theme=light]{
+  --bg:#f6f1ff; --text:#1c1233; --muted:rgba(28,18,51,.6);
+  --glass:rgba(255,255,255,.7); --glass-b:rgba(124,58,237,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:'Plus Jakarta Sans',Inter,system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;overscroll-behavior:none}
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(80px);opacity:.55;pointer-events:none}
+body::before{width:320px;height:320px;background:#7c3aed;top:-90px;left:-90px}
+body::after{width:300px;height:300px;background:#ff2d87;bottom:60px;right:-100px;opacity:.4}
+#app{min-height:100vh;padding:16px 16px calc(120px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto}
+.hidden{display:none!important}
+h1,h2,h3,p{margin:0}
+.fade{animation:fadeUp .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,45,135,.55),0 10px 30px rgba(255,45,135,.35)}50%{box-shadow:0 0 0 12px rgba(255,45,135,0),0 10px 40px rgba(255,138,31,.5)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.card{background:var(--glass);border:1px solid var(--glass-b);border-radius:var(--r);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:18px;margin-bottom:14px}
+.muted{color:var(--muted)}
+.small{font-size:12.5px}
+.row{display:flex;align-items:center;gap:12px}
+.grow{flex:1;min-width:0}
+
+.avatar{border-radius:50%;object-fit:cover;flex:none;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;border:3px solid rgba(255,255,255,.35)}
+
+.btn{appearance:none;border:0;cursor:pointer;width:100%;padding:16px 18px;border-radius:var(--r);color:#fff;font:800 16px 'Plus Jakarta Sans',sans-serif;background:var(--grad);transition:transform .12s ease,opacity .2s;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.55}
+.btn.glow{animation:glow 2s infinite}
+.btn.ghost{background:var(--glass);border:1px solid var(--glass-b);color:var(--text);font-weight:700}
+.btn.sm{padding:12px 16px;font-size:14px;width:auto}
+.btns{display:flex;gap:10px}
+.btns .btn{flex:1}
+
+/* NGL style sender card */
+.ngl{padding:0;overflow:hidden}
+.ngl-head{background:var(--grad);padding:20px 18px;display:flex;gap:14px;align-items:center;color:#fff}
+.ngl-head .name{font-size:13px;font-weight:700;opacity:.9}
+.ngl-head .prompt{font-size:20px;font-weight:800;line-height:1.2;margin-top:2px}
+.ngl-body{padding:16px;position:relative}
+textarea,.input{width:100%;border:1px solid var(--glass-b);background:rgba(127,127,127,.08);color:var(--text);border-radius:18px;padding:14px;font:600 16px 'Plus Jakarta Sans',sans-serif;resize:none;outline:none}
+textarea{min-height:130px;padding-bottom:44px}
+textarea:focus,.input:focus{border-color:var(--pink)}
+.counter{position:absolute;left:30px;bottom:26px;font-size:12px;color:var(--muted);font-weight:700}
+.dice{position:absolute;right:28px;bottom:24px;width:44px;height:44px;border-radius:50%;border:0;background:var(--grad);font-size:22px;cursor:pointer;box-shadow:0 6px 16px rgba(255,45,135,.4)}
+.dice.roll{animation:spin .5s}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:12px;line-height:1.5}
+
+.center{text-align:center;padding-top:60px}
+.big{font-size:72px;animation:pop .6s both}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid var(--glass-b);background:var(--glass);color:var(--text);border-radius:99px;padding:8px 14px;font:700 13px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+.chip:active{transform:scale(.95)}
+.prompt-input{background:transparent;border:0;outline:none;color:#fff;font:800 20px/1.2 'Plus Jakarta Sans',sans-serif;width:100%;padding:0;margin-top:2px}
+.prompt-input::placeholder{color:rgba(255,255,255,.7)}
+.linkbox{font-size:13px;word-break:break-all;background:rgba(127,127,127,.12);padding:12px;border-radius:14px;margin-bottom:12px;font-weight:600}
+.warn{background:rgba(255,138,31,.15);border:1px solid rgba(255,138,31,.4);color:var(--text);border-radius:14px;padding:10px 12px;font-size:12px;margin-bottom:12px}
+
+.title{font-size:26px;font-weight:800;margin:6px 2px 14px}
+.msg{display:flex;gap:12px;align-items:center;cursor:pointer;position:relative}
+.msg:active{transform:scale(.98)}
+.env{width:46px;height:46px;border-radius:16px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+.msg.read .env{background:var(--glass-b);filter:grayscale(.4)}
+.msg .snip{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg.read .snip{font-weight:600;color:var(--muted)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--pink);box-shadow:0 0 10px var(--pink);flex:none}
+.empty{text-align:center;padding:50px 10px;color:var(--muted)}
+.empty .e{font-size:54px;margin-bottom:8px}
+
+/* dock */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(340px,calc(100% - 32px));display:flex;padding:6px;border-radius:99px;background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:20}
+.tab{flex:1;position:relative;border:0;background:transparent;color:var(--muted);padding:13px 0;border-radius:99px;font:800 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:.25s}
+.tab.active{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(255,45,135,.4)}
+.badge{position:absolute;top:2px;right:18px;min-width:20px;height:20px;border-radius:10px;background:#fff;color:var(--pink);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+
+/* detail sheet */
+.sheet{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;padding:16px 16px 40px;animation:fadeUp .3s both}
+.sheet-in{max-width:520px;margin:0 auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.x{width:38px;height:38px;border-radius:50%;border:1px solid var(--glass-b);background:var(--glass);color:var(--text);font-size:18px;cursor:pointer}
+.qcard{background:var(--grad);border-radius:var(--r);padding:22px;color:#fff;margin-bottom:14px;box-shadow:0 14px 40px rgba(255,45,135,.3)}
+.qcard .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.qcard .q{font-size:22px;font-weight:800;line-height:1.3;margin-top:10px;word-wrap:break-word;white-space:pre-wrap}
+.hint{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--glass-b)}
+.hint:last-of-type{border-bottom:0}
+.hint .ic{font-size:22px}
+.hint b{display:block;font-size:12px;color:var(--muted);font-weight:700}
+.hint span{font-weight:800;font-size:15px}
+
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(8,4,20,.88);display:flex;align-items:center;justify-content:center;padding:24px;animation:fadeUp .25s both}
+.ad{background:#1a1030;border:1px solid rgba(255,255,255,.15);border-radius:28px;padding:28px;width:100%;max-width:340px;text-align:center;color:#fff}
+.bar{height:8px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin:18px 0 10px}
+.bar i{display:block;height:100%;width:0;background:var(--grad);transition:width 3s linear}
+.preview-img{max-width:100%;max-height:62vh;border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#111;color:#fff;padding:12px 18px;border-radius:99px;font-weight:700;font-size:14px;z-index:200;animation:fadeUp .25s both;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90%;text-align:center}
+.spinner{width:34px;height:34px;border:4px solid var(--glass-b);border-top-color:var(--pink);border-radius:50%;animation:spin .8s linear infinite;margin:80px auto}
+</style>
+</head>
+<body>
+<div id="app"><div class="spinner"></div></div>
+<nav class="dock hidden" id="dock">
+  <button class="tab active" data-tab="play">🎮 Play</button>
+  <button class="tab" data-tab="inbox">💌 Inbox<span class="badge hidden" id="badge">0</span></button>
+</nav>
+
+<script>
+/* =====================================================================
+   CONFIG  –  paste your keys here (everything else works out of the box)
+   ===================================================================== */
+const CONFIG = {
+  BOT_USERNAME:    'secretconfess99_bot',     // e.g. 'myconfessbot' (no @)
+  APP_SHORT_NAME:  'Confess',         // the short name you set in BotFather -> /newapp
+  MONETAG_ZONE_ID: '12466645',  // numeric zone id from Monetag (Telegram Mini App zone)
+  SUPABASE_URL:    'https://emphkaokssnnkschsahe.supabase.co',     // https://xxxx.supabase.co
+  SUPABASE_ANON_KEY: 'sb_publishable_HmF2KD8VjJPMbRIeHLncNA_ImeIRaz3',
+};
+/* ===================================================================== */
+
+const isPH = v => !v || /^YOUR_/.test(v);
+const USE_MOCK = isPH(CONFIG.SUPABASE_URL) || isPH(CONFIG.SUPABASE_ANON_KEY);
+const DEFAULT_PROMPT = 'Send me anonymous messages! 👀';
+const DICE = [
+  'Who is your secret crush? 👀','One thing you never told me?','Rate my vibe 1-10 ✨',
+  'What is your honest first impression of me?','Confess something you have never told anyone 🤫',
+  'What is my most annoying habit?','Who in this chat would you swap lives with?',
+  'Be honest: do I have a chance? 😏','What is the worst rumor you heard about me?',
+  'Describe me in 3 words','What is one thing you wish I knew?','Roast me. No mercy 🔥',
+  'Who do you think likes me?','What song reminds you of me? 🎧','Ask me anything you were scared to ask'
+];
+const PRESETS = [
+  {label:'Ask me anything', text:'Ask me anything 💬'},
+  {label:'Crush confession', text:'Confess your crush 💘'},
+  {label:'Roast me', text:'Roast me honestly 🔥'},
+];
+
+/* ---------- helpers ---------- */
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tg = window.Telegram?.WebApp;
+const root = $('#app');
+const LS = {
+  get(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)); return v ?? d; }catch{ return d; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch{} }
+};
+const haptic = {
+  light(){ try{ tg?.HapticFeedback?.impactOccurred('light'); }catch{} },
+  medium(){ try{ tg?.HapticFeedback?.impactOccurred('medium'); }catch{} },
+  success(){ try{ tg?.HapticFeedback?.notificationOccurred('success'); }catch{} },
+  error(){ try{ tg?.HapticFeedback?.notificationOccurred('error'); }catch{} },
+};
+function toast(msg){
+  $$('.toast').forEach(t=>t.remove());
+  const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(),2200);
+}
+function timeAgo(iso){
+  const s=Math.max(1,(Date.now()-new Date(iso))/1000);
+  if(s<60) return 'just now';
+  if(s<3600) return Math.floor(s/60)+'m ago';
+  if(s<86400) return Math.floor(s/3600)+'h ago';
+  return Math.floor(s/86400)+'d ago';
+}
+function avatar(u,size=56){
+  const st=`width:${size}px;height:${size}px;font-size:${size*0.4}px`;
+  if(u?.photo_url) return `<img class="avatar" style="${st}" src="${esc(u.photo_url)}" alt="" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=&quot;avatar&quot; style=&quot;${st}&quot;>${esc((u.first_name||'?')[0])}</div>'">`;
+  return `<div class="avatar" style="${st}">${esc((u?.first_name||'?')[0].toUpperCase())}</div>`;
+}
+
+/* ---------- theme ---------- */
+function applyTheme(){
+  const dark = tg ? tg.colorScheme !== 'light' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const el = document.documentElement;
+  el.dataset.theme = dark ? 'dark' : 'light';
+  ['--bg','--text','--muted'].forEach(p=>el.style.removeProperty(p));
+  const tp = tg?.themeParams || {};
+  if(tp.bg_color) el.style.setProperty('--bg', tp.bg_color);
+  if(tp.text_color) el.style.setProperty('--text', tp.text_color);
+  if(tp.hint_color) el.style.setProperty('--muted', tp.hint_color);
+  try{ tg?.setHeaderColor(tp.bg_color || (dark?'#0f0a1f':'#f6f1ff')); tg?.setBackgroundColor(tp.bg_color || (dark?'#0f0a1f':'#f6f1ff')); }catch{}
+}
+
+/* ---------- device / geo ---------- */
+function detectDevice(){
+  const ua = navigator.userAgent || '';
+  if(/iPhone|iPad|iPod/i.test(ua)) return 'iPhone';
+  if(/Android/i.test(ua)) return 'Android';
+  return 'Desktop';
+}
+async function fetchJSON(url, ms=2500){
+  const ctl = new AbortController(); const t = setTimeout(()=>ctl.abort(), ms);
+  try{ const r = await fetch(url,{signal:ctl.signal}); if(!r.ok) throw 0; return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+async function approxGeo(){
+  try{ const j = await fetchJSON('https://ipapi.co/json/'); if(j && (j.city||j.region)) return {city:j.city||null, region:j.region||null, country:j.country_name||null}; }catch{}
+  try{ const j = await fetchJSON('https://ipwho.is/'); if(j && j.success!==false) return {city:j.city||null, region:j.region||null, country:j.country||null}; }catch{}
+  return {city:null, region:null, country:null};
+}
+
+/* ---------- data layer (Supabase REST, with localStorage mock fallback) ---------- */
+async function sb(path,{method='GET',body,prefer}={}){
+  const ctl = new AbortController(); const tmo = setTimeout(()=>ctl.abort(), 10000);
+  let r;
+  try{ r = await fetch(CONFIG.SUPABASE_URL.replace(/\/$/,'')+'/rest/v1/'+path,{
+    signal: ctl.signal,
+    method,
+    headers:{apikey:CONFIG.SUPABASE_ANON_KEY,Authorization:'Bearer '+CONFIG.SUPABASE_ANON_KEY,'Content-Type':'application/json',...(prefer?{Prefer:prefer}:{})},
+    body: body ? JSON.stringify(body) : undefined
+  }); } finally { clearTimeout(tmo); }
+  if(!r.ok) throw new Error(await r.text());
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(16).slice(2));
+const DB = {
+  async upsertUser(u){
+    if(USE_MOCK){
+      const all=LS.get('ac_users',{}); all[u.tg_id]={prompt:DEFAULT_PROMPT,...(all[u.tg_id]||{}),...u}; LS.set('ac_users',all); return all[u.tg_id];
+    }
+    await sb('users?on_conflict=tg_id',{method:'POST',body:u,prefer:'resolution=merge-duplicates,return=minimal'});
+    return this.getUser(u.tg_id);
+  },
+  async getUser(id){
+    if(USE_MOCK){ return LS.get('ac_users',{})[id] || null; }
+    const r = await sb(`users?tg_id=eq.${encodeURIComponent(id)}&select=*`); return r?.[0] || null;
+  },
+  async updatePrompt(id,prompt){
+    if(USE_MOCK){ const all=LS.get('ac_users',{}); if(all[id]){all[id].prompt=prompt; LS.set('ac_users',all);} return; }
+    await sb(`users?tg_id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:{prompt},prefer:'return=minimal'});
+  },
+  async sendMessage(m){
+    if(USE_MOCK){
+      const all=LS.get('ac_msgs',[]); all.push({id:uid(),is_read:false,created_at:new Date().toISOString(),...m}); LS.set('ac_msgs',all); return;
+    }
+    await sb('messages',{method:'POST',body:m,prefer:'return=minimal'});
+  },
+  async getMessages(ownerId){
+    if(USE_MOCK){
+      let all=LS.get('ac_msgs',[]);
+      if(!LS.get('ac_seeded_'+ownerId,false)){
+        const now=Date.now();
+        all=all.concat([
+          {id:uid(),receiver_id:ownerId,body:'Who is your secret crush? 👀 (this is a demo message)',city:'Mumbai',region:'Maharashtra',country:'India',device:'Android',lang:'en-IN',is_read:false,created_at:new Date(now-5*60e3).toISOString()},
+          {id:uid(),receiver_id:ownerId,body:'Honestly your vibe is immaculate ✨',city:'Delhi',region:'Delhi',country:'India',device:'iPhone',lang:'en-IN',is_read:false,created_at:new Date(now-3*3600e3).toISOString()},
+          {id:uid(),receiver_id:ownerId,body:'You should post more stories lol',city:'Pune',region:'Maharashtra',country:'India',device:'Desktop',lang:'en-US',is_read:true,created_at:new Date(now-26*3600e3).toISOString()},
+        ]);
+        LS.set('ac_msgs',all); LS.set('ac_seeded_'+ownerId,true);
+      }
+      return all.filter(m=>String(m.receiver_id)===String(ownerId)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+    }
+    return sb(`messages?receiver_id=eq.${encodeURIComponent(ownerId)}&order=created_at.desc&limit=200&select=*`);
+  },
+  async markRead(id){
+    if(USE_MOCK){ const all=LS.get('ac_msgs',[]); const m=all.find(x=>x.id===id); if(m){m.is_read=true; LS.set('ac_msgs',all);} return; }
+    await sb(`messages?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',body:{is_read:true},prefer:'return=minimal'});
+  },
+};
+
+/* ---------- Monetag rewarded ads ---------- */
+let monetagLoading = null;
+function loadMonetagSDK(){
+  const id = CONFIG.MONETAG_ZONE_ID;
+  if(typeof window['show_'+id] === 'function') return Promise.resolve();
+  if(monetagLoading) return monetagLoading;
+  monetagLoading = new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    // Copy the exact <script> snippet from your Monetag dashboard if this URL differs.
+    s.src='https://libtl.com/sdk.js';
+    s.dataset.zone=id; s.dataset.sdk='show_'+id;
+    s.onload=res; s.onerror=()=>{monetagLoading=null; rej(new Error('Monetag SDK failed to load'));};
+    document.head.appendChild(s);
+  });
+  return monetagLoading;
+}
+function simulatedAd(){
+  return new Promise(resolve=>{
+    const o=document.createElement('div'); o.className='overlay';
+    o.innerHTML=`<div class="ad"><div style="font-size:12px;letter-spacing:.1em;opacity:.6;font-weight:800">TEST AD (SIMULATED)</div>
+      <div style="font-size:46px;margin:14px 0">📺</div>
+      <div style="font-weight:800;font-size:18px">Watching ad…</div>
+      <div class="bar"><i></i></div>
+      <div class="small" style="opacity:.7" id="adT">Reward in 3s</div>
+      <button class="btn ghost sm" style="margin:16px auto 0;color:#fff" id="adSkip">Close</button></div>`;
+    document.body.appendChild(o);
+    let left=3, done=false;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{ $('.bar i',o).style.width='100%'; }));
+    const iv=setInterval(()=>{ left--; const t=$('#adT',o); if(t) t.textContent = left>0?`Reward in ${left}s`:'Done!'; if(left<=0){ finish(true); } },1000);
+    function finish(ok){ if(done) return; done=true; clearInterval(iv); o.remove(); resolve(ok); }
+    $('#adSkip',o).onclick=()=>finish(false);
+  });
+}
+/** Resolves true only if the user finished the ad. */
+async function showMonetagRewardedAd(){
+  if(isPH(CONFIG.MONETAG_ZONE_ID)) return simulatedAd();
+  try{
+    await loadMonetagSDK();
+    const fn = window['show_'+CONFIG.MONETAG_ZONE_ID];
+    if(typeof fn !== 'function') throw new Error('Monetag function missing');
+    await fn();            // resolves when the rewarded ad is completed
+    return true;
+  }catch(e){
+    console.warn(e); toast('Ad not available right now, try again'); return false;
+  }
+}
+
+/* ---------- state ---------- */
+const tgUser = tg?.initDataUnsafe?.user;
+const me = tgUser
+  ? {tg_id:tgUser.id, first_name:tgUser.first_name||'', username:tgUser.username||null, photo_url:tgUser.photo_url||null}
+  : {tg_id:1, first_name:'Demo', username:'demo', photo_url:null}; // browser preview only
+const S = {me, profile:null, tab:'play', messages:[], poll:null, lastSend:0, mode:'owner'};
+const unlocked = {
+  get(id){ return LS.get('ac_unlock_'+id, 0); },  // 0 none, 1 hints, 2 hints+boost
+  set(id,v){ LS.set('ac_unlock_'+id, v); }
+};
+function getStartParam(){
+  let p = tg?.initDataUnsafe?.start_param;
+  if(!p){ const q=new URLSearchParams(location.search); p=q.get('start')||q.get('tgWebAppStartParam'); }
+  if(!p){ const h=new URLSearchParams(location.hash.slice(1)); p=h.get('tgWebAppStartParam'); }
+  const m=/^(?:user_)?(\d+)$/.exec(p||''); return m ? Number(m[1]) : null;
+}
+function myLink(){
+  return `https://t.me/${CONFIG.BOT_USERNAME}/${CONFIG.APP_SHORT_NAME}?startapp=user_${S.me.tg_id}`;
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+  try{ tg?.ready(); tg?.expand(); }catch{}
+  applyTheme(); try{ tg?.onEvent('themeChanged', applyTheme); }catch{}
+  try{ S.profile = await DB.upsertUser(S.me); }catch(e){ console.error(e); S.profile={...S.me,prompt:DEFAULT_PROMPT}; toast('Could not reach database'); }
+  const target = getStartParam();
+  if(target && Number(target)!==Number(S.me.tg_id)){ await startSender(target); } else { startOwner(); }
+}
+
+/* =====================  MODE A: SENDER  ===================== */
+async function startSender(receiverId){
+  S.mode='sender'; $('#dock').classList.add('hidden');
+  let receiver=null;
+  try{ receiver = await DB.getUser(receiverId); }catch(e){ console.error(e); }
+  if(!receiver){
+    root.innerHTML=`<div class="center fade"><div class="big">🫥</div><h2 style="margin-top:14px">This link isn't active</h2>
+      <p class="muted" style="margin:8px 0 22px">The owner needs to open the app once first.</p>
+      <button class="btn" id="own">Get Your Own Link 👇</button></div>`;
+    $('#own').onclick=()=>{haptic.medium(); startOwner();}; return;
+  }
+  root.innerHTML=`
+  <div class="fade">
+    <div class="card ngl">
+      <div class="ngl-head">${avatar(receiver,60)}
+        <div class="grow"><div class="name">@${esc(receiver.username||receiver.first_name)}</div>
+        <div class="prompt">${esc(receiver.prompt||DEFAULT_PROMPT)}</div></div></div>
+      <div class="ngl-body">
+        <textarea id="msg" maxlength="300" placeholder="Type your anonymous message…"></textarea>
+        <span class="counter" id="cnt">0/300</span>
+        <button class="dice" id="dice" aria-label="Random prompt">🎲</button>
+      </div>
+    </div>
+    <button class="btn glow" id="send">Send Secret Message 🔒</button>
+    <p class="note">🔒 Your name is never shared. Your approximate city &amp; device type are shown to the receiver as hints.<br>Be kind — threats and hate are not okay.</p>
+  </div>`;
+  const ta=$('#msg');
+  ta.oninput=()=>{$('#cnt').textContent=`${ta.value.length}/300`;};
+  $('#dice').onclick=e=>{
+    haptic.medium(); const b=e.currentTarget; b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll');
+    ta.value=DICE[Math.floor(Math.random()*DICE.length)]; ta.dispatchEvent(new Event('input')); ta.focus();
+  };
+  $('#send').onclick=async()=>{
+    const text=ta.value.trim();
+    if(!text){ haptic.error(); ta.style.animation='shake .35s'; setTimeout(()=>ta.style.animation='',400); return; }
+    if(Date.now()-S.lastSend<5000){ toast('Slow down a sec ✋'); return; }
+    const btn=$('#send'); btn.disabled=true; btn.textContent='Sending…'; haptic.medium();
+    try{
+      const geo=await approxGeo();
+      await DB.sendMessage({receiver_id:receiverId, body:text, ...geo, device:detectDevice(), lang:navigator.language||null});
+      S.lastSend=Date.now(); haptic.success(); showSent(receiver);
+    }catch(e){ console.error(e); haptic.error(); toast('Failed to send, try again'); btn.disabled=false; btn.textContent='Send Secret Message 🔒'; }
+  };
+}
+function showSent(receiver){
+  root.innerHTML=`<div class="center fade"><div class="big">🎉</div>
+    <h1 style="font-size:32px;margin-top:14px">Sent! 🎉</h1>
+    <p class="muted" style="margin:8px 0 28px">${esc(receiver.first_name)} will see it soon.</p>
+    <button class="btn glow" id="own">Get Your Own Link 👇</button>
+    <button class="btn ghost" id="again" style="margin-top:10px">Send another</button></div>`;
+  $('#own').onclick=()=>{ haptic.medium(); startOwner(); };
+  $('#again').onclick=()=>{ haptic.light(); startSender(receiver.tg_id); };
+}
+
+/* =====================  MODE B: OWNER  ===================== */
+function startOwner(){
+  S.mode='owner'; $('#dock').classList.remove('hidden');
+  root.innerHTML=`<div id="tab-play" class="fade"></div><div id="tab-inbox" class="hidden"></div>`;
+  renderPlay(); renderInbox();
+  setTab(S.tab);
+  loadMessages();
+  clearInterval(S.poll); S.poll=setInterval(()=>{ if(S.mode==='owner' && !$('.sheet')) loadMessages(); },20000);
+}
+$('#dock').addEventListener('click',e=>{
+  const b=e.target.closest('.tab'); if(!b) return;
+  haptic.light();
+  if(S.mode!=='owner') startOwner();
+  setTab(b.dataset.tab);
+});
+window.addEventListener('error',e=>{ try{ toast('Error: '+(e.message||'unknown')); }catch{} });
+window.addEventListener('unhandledrejection',e=>{ console.error(e.reason); });
+function setTab(t){
+  S.tab=t;
+  $$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
+  $('#tab-play')?.classList.toggle('hidden',t!=='play');
+  $('#tab-inbox')?.classList.toggle('hidden',t!=='inbox');
+  if(t==='inbox') loadMessages();
+}
+
+/* ----- Tab 1: Play / Share ----- */
+function renderPlay(){
+  const p=S.profile||{}; const needsCfg = isPH(CONFIG.BOT_USERNAME)||isPH(CONFIG.APP_SHORT_NAME);
+  $('#tab-play').innerHTML=`
+    <div class="title">Hey ${esc(S.me.first_name||'you')} 👋</div>
+    <div class="card ngl">
+      <div class="ngl-head">${avatar(S.me,60)}
+        <div class="grow"><div class="name">@${esc(S.me.username||S.me.first_name)}</div>
+        <input class="prompt-input" id="promptIn" maxlength="60" value="${esc(p.prompt||DEFAULT_PROMPT)}" placeholder="${esc(DEFAULT_PROMPT)}"></div></div>
+      <div class="ngl-body"><div class="muted small" style="padding:6px 2px 2px">✏️ Tap the title above to edit what friends see.</div>
+        <div class="chips">${PRESETS.map((x,i)=>`<button class="chip" data-p="${i}">${esc(x.label)}</button>`).join('')}</div></div>
+    </div>
+    <div class="card">
+      ${needsCfg?`<div class="warn">⚙️ Set <b>BOT_USERNAME</b> and <b>APP_SHORT_NAME</b> in CONFIG so this link opens your Mini App.</div>`:''}
+      <div class="small muted" style="margin-bottom:8px;font-weight:700">YOUR LINK</div>
+      <div class="linkbox" id="linkBox">${esc(myLink())}</div>
+      <div class="btns"><button class="btn ghost" id="copy">📋 Copy Link</button><button class="btn" id="share">🚀 Share</button></div>
+      <p class="note">Post it in your Story, bio, or chats — then check your Inbox.</p>
+    </div>`;
+  let t; const inp=$('#promptIn');
+  const save=()=>{ const v=inp.value.trim()||DEFAULT_PROMPT; S.profile=S.profile||{}; S.profile.prompt=v; DB.updatePrompt(S.me.tg_id,v).catch(()=>toast('Could not save')); };
+  inp.oninput=()=>{ clearTimeout(t); t=setTimeout(save,600); };
+  $$('.chip').forEach(c=>c.onclick=()=>{ haptic.light(); inp.value=PRESETS[c.dataset.p].text; save(); });
+  $('#copy').onclick=async()=>{ haptic.light(); await copyText(myLink()); toast('Link copied! 🔗'); };
+  $('#share').onclick=()=>{
+    haptic.medium();
+    const text=`${(S.profile&&S.profile.prompt)||DEFAULT_PROMPT} Send me an anonymous message 👇`;
+    const url=`https://t.me/share/url?url=${encodeURIComponent(myLink())}&text=${encodeURIComponent(text)}`;
+    if(tg?.openTelegramLink) tg.openTelegramLink(url);
+    else if(navigator.share) navigator.share({title:'Anon Confess',text,url:myLink()}).catch(()=>{});
+    else window.open(url,'_blank');
+  };
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); }
+  catch{ const a=document.createElement('textarea'); a.value=t; a.style.position='fixed'; a.style.opacity='0'; document.body.appendChild(a); a.select(); try{document.execCommand('copy');}catch{} a.remove(); }
+}
+
+/* ----- Tab 2: Inbox ----- */
+async function loadMessages(){
+  try{ S.messages = await DB.getMessages(S.me.tg_id) || []; }catch(e){ console.error(e); }
+  updateBadge(); if(!$('.sheet')) renderInbox();
+}
+function updateBadge(){
+  const n=S.messages.filter(m=>!m.is_read).length; const b=$('#badge');
+  b.textContent=n>99?'99+':n; b.classList.toggle('hidden',n===0);
+  try{ document.title = n ? `(${n}) Anon Confess` : 'Anon Confess'; }catch{}
+}
+function renderInbox(){
+  const box=$('#tab-inbox'); if(!box) return;
+  const list=S.messages;
+  box.innerHTML=`<div class="title">Inbox ${list.length?`<span class="muted" style="font-size:15px;font-weight:700">· ${list.length}</span>`:''}</div>`+
+  (list.length ? list.map(m=>`
+    <div class="card msg ${m.is_read?'read':''}" data-id="${esc(m.id)}">
+      <div class="env">${m.is_read?'📭':'💌'}</div>
+      <div class="grow"><div class="snip">${esc(m.body)}</div><div class="small muted">${timeAgo(m.created_at)}${m.is_read?'':' · new'}</div></div>
+      ${m.is_read?'':'<span class="dot"></span>'}
+    </div>`).join('') :
+  `<div class="empty"><div class="e">🫥</div><b>No messages yet</b><p class="small" style="margin-top:6px">Share your link on the Play tab to get some.</p></div>`);
+  $$('.msg',box).forEach(el=>el.onclick=()=>{ haptic.light(); openDetail(el.dataset.id); });
+}
+
+/* ----- Message Detail ----- */
+let backHandler=null;
+function closeDetail(){
+  $('.sheet')?.remove();
+  if(backHandler){ try{ tg.BackButton.offClick(backHandler); tg.BackButton.hide(); }catch{} backHandler=null; }
+  renderInbox();
+}
+async function openDetail(id){
+  const m=S.messages.find(x=>String(x.id)===String(id)); if(!m) return;
+  if(!m.is_read){ m.is_read=true; updateBadge(); DB.markRead(m.id).catch(()=>{}); }
+  const sh=document.createElement('div'); sh.className='sheet'; document.body.appendChild(sh);
+  if(tg?.BackButton){ backHandler=closeDetail; tg.BackButton.show(); tg.BackButton.onClick(backHandler); }
+  const draw=()=>{
+    const lvl=unlocked.get(m.id);
+    const loc=[m.city,m.region].filter(Boolean).join(', ')||'Unknown';
+    sh.innerHTML=`<div class="sheet-in">
+      <div class="topbar"><b style="font-size:18px">Anonymous message</b><button class="x" id="close">✕</button></div>
+      <div class="qcard"><div class="lbl">📩 anonymous · ${timeAgo(m.created_at)}</div><div class="q">${esc(m.body)}</div></div>
+
+      ${lvl<1 ? `<button class="btn glow" id="who">👀 Who Sent This? (Watch Ad)</button>` : `
+      <div class="card"><b style="font-size:16px">🕵️ Sender Hints</b>
+        <div style="margin-top:6px">
+          <div class="hint"><span class="ic">📍</span><div><b>Location</b><span>${esc(loc)}</span></div></div>
+          <div class="hint"><span class="ic">📱</span><div><b>Device</b><span>${esc(m.device||'Unknown')}</span></div></div>
+          <div class="hint"><span class="ic">⏰</span><div><b>Time</b><span>${esc(new Date(m.created_at).toLocaleString([], {dateStyle:'medium',timeStyle:'medium'}))}</span></div></div>
+          ${lvl>=2?`
+          <div class="hint"><span class="ic">🌍</span><div><b>Country</b><span>${esc(m.country||'Unknown')}</span></div></div>
+          <div class="hint"><span class="ic">🗣️</span><div><b>Language</b><span>${esc(m.lang||'Unknown')}</span></div></div>`:''}
+        </div>
+        <p class="small muted" style="margin-top:8px">🔐 Exact identity stays anonymous for safety</p>
+      </div>
+      ${lvl<2?`<button class="btn ghost" id="boost" style="margin-bottom:14px">⚡ Unlock Extra Hints / Boost</button>`:''}`}
+
+      <div class="card" style="margin-top:14px">
+        <b>💬 Your reply</b>
+        <textarea class="input" id="reply" maxlength="140" style="margin-top:10px;min-height:90px" placeholder="Type a reply for your story…"></textarea>
+        <button class="btn" id="story" style="margin-top:12px">Reply &amp; Share Card 📸</button>
+      </div>
+    </div>`;
+    $('#close').onclick=()=>{haptic.light(); closeDetail();};
+    $('#who')&&($('#who').onclick=async()=>{ haptic.medium(); if(await showMonetagRewardedAd()){ unlocked.set(m.id,1); haptic.success(); toast('Hints unlocked 🔓'); draw(); } });
+    $('#boost')&&($('#boost').onclick=async()=>{ haptic.medium(); if(await showMonetagRewardedAd()){ unlocked.set(m.id,2); haptic.success(); toast('Extra hints unlocked ⚡'); draw(); } });
+    $('#story').onclick=async()=>{
+      const r=$('#reply').value.trim(); if(!r){ haptic.error(); toast('Write a reply first ✍️'); return; }
+      haptic.medium(); const b=$('#story'); b.disabled=true; b.textContent='Creating…';
+      try{ const blob=await buildStoryCard(m.body,r); showCardPreview(blob); haptic.success(); }
+      catch(e){ console.error(e); toast('Could not create card'); }
+      b.disabled=false; b.innerHTML='Reply &amp; Share Card 📸';
+    };
+  };
+  draw();
+}
+
+/* ---------- Story card (9:16 PNG via native Canvas) ---------- */
+function rr(x,px,py,w,h,r){ x.beginPath(); x.moveTo(px+r,py); x.arcTo(px+w,py,px+w,py+h,r); x.arcTo(px+w,py+h,px,py+h,r); x.arcTo(px,py+h,px,py,r); x.arcTo(px,py,px+w,py,r); x.closePath(); }
+function wrapLines(x,text,maxW,maxLines){
+  const out=[]; 
+  for(const para of String(text).split('\n')){
+    let line=''; 
+    for(const word of para.split(' ')){
+      let w=word;
+      while(x.measureText(w).width>maxW){ // break very long words
+        let i=w.length; while(i>1 && x.measureText(w.slice(0,i)).width>maxW) i--;
+        if(line){ out.push(line); line=''; }
+        out.push(w.slice(0,i)); w=w.slice(i);
+      }
+      const t=line?line+' '+w:w;
+      if(x.measureText(t).width>maxW && line){ out.push(line); line=w; } else line=t;
+    }
+    out.push(line);
+  }
+  if(out.length>maxLines){ out.length=maxLines; out[maxLines-1]=out[maxLines-1].replace(/.{0,2}$/,'')+'…'; }
+  return out;
+}
+async function buildStoryCard(question,reply){
+  try{ await document.fonts.load('800 50px "Plus Jakarta Sans"'); await document.fonts.load('700 50px "Plus Jakarta Sans"'); }catch{}
+  const W=1080,H=1920, F='"Plus Jakarta Sans",system-ui,sans-serif';
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,'#5b21b6'); g.addColorStop(.55,'#ff2d87'); g.addColorStop(1,'#ff8a1f');
+  x.fillStyle=g; x.fillRect(0,0,W,H);
+  [[160,280,520,'rgba(255,255,255,.16)'],[960,1560,640,'rgba(91,33,182,.45)'],[900,260,300,'rgba(255,138,31,.35)']].forEach(([bx,by,br,col])=>{
+    const rg=x.createRadialGradient(bx,by,0,bx,by,br); rg.addColorStop(0,col); rg.addColorStop(1,'rgba(255,255,255,0)');
+    x.fillStyle=rg; x.fillRect(0,0,W,H);
+  });
+  const padX=90, cardW=W-padX*2, inner=64, tw=cardW-inner*2;
+  x.font=`800 66px ${F}`; const qL=wrapLines(x,question,tw,9);
+  x.font=`700 58px ${F}`; const rL=wrapLines(x,reply,tw,6);
+  const qH=150+qL.length*88+inner*0.6, rH=130+rL.length*78+inner*0.6, gap=44;
+  let y=Math.max(230,(H-(qH+gap+rH))/2-40);
+
+  // question card
+  x.save(); x.shadowColor='rgba(40,0,80,.35)'; x.shadowBlur=60; x.shadowOffsetY=24;
+  x.fillStyle='#ffffff'; rr(x,padX,y,cardW,qH,64); x.fill(); x.restore();
+  x.fillStyle='#7c3aed'; x.font=`800 36px ${F}`; x.textBaseline='alphabetic';
+  x.fillText('📩  anonymous message',padX+inner,y+90);
+  x.fillStyle='#1c1233'; x.font=`800 66px ${F}`;
+  qL.forEach((l,i)=>x.fillText(l,padX+inner,y+170+i*88));
+
+  // reply card
+  y+=qH+gap;
+  x.fillStyle='rgba(22,8,48,.74)'; rr(x,padX,y,cardW,rH,64); x.fill();
+  x.fillStyle='rgba(255,255,255,.65)'; x.font=`700 34px ${F}`;
+  x.fillText('↩️  my reply',padX+inner,y+84);
+  x.fillStyle='#ffffff'; x.font=`700 58px ${F}`;
+  rL.forEach((l,i)=>x.fillText(l,padX+inner,y+160+i*78));
+
+  // watermark
+  x.textAlign='center'; x.fillStyle='rgba(255,255,255,.88)'; x.font=`700 38px ${F}`;
+  const wm = isPH(CONFIG.BOT_USERNAME) ? 'Anon Confess' : '@'+CONFIG.BOT_USERNAME;
+  x.fillText(`${wm}  ·  send me anonymous messages 👀`,W/2,H-130);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('toBlob failed')),'image/png'));
+}
+function showCardPreview(blob){
+  const url=URL.createObjectURL(blob);
+  const o=document.createElement('div'); o.className='overlay'; o.style.flexDirection='column'; o.style.gap='14px';
+  o.innerHTML=`<img class="preview-img" src="${url}" alt="Story card">
+    <div class="small" style="color:#fff;opacity:.7">Long-press the image to save it</div>
+    <div class="btns" style="width:100%;max-width:340px"><button class="btn" id="cShare">Share</button><button class="btn ghost" id="cDl" style="color:#fff">Download</button></div>
+    <button class="btn ghost sm" id="cX" style="color:#fff">Close</button>`;
+  document.body.appendChild(o);
+  const file=new File([blob],'confession-story.png',{type:'image/png'});
+  $('#cShare',o).onclick=async()=>{
+    haptic.medium();
+    try{
+      if(navigator.canShare?.({files:[file]})) await navigator.share({files:[file]});
+      else toast('Sharing not supported here — use Download or long-press');
+    }catch{}
+  };
+  $('#cDl',o).onclick=()=>{ haptic.light(); const a=document.createElement('a'); a.href=url; a.download='confession-story.png'; document.body.appendChild(a); a.click(); a.remove(); };
+  $('#cX',o).onclick=()=>{ haptic.light(); o.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000); };
+}
+
+boot();
+</script>
+</body>
+</html>
